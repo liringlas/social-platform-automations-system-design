@@ -74,6 +74,10 @@ It does 2 things:
 - Expires `runs` records which are outdated by expiration datetime.
 - Renews `outbound_actions` which are stuck at "sending" status for some reason.
 
+## Execution model
+
+Execution model best shown on the interactive visualization here: https://liringlas.github.io/social-platform-automations-system-design/flow.html
+
 ## Reasoning behind system design
 
 This repo has `architecture.excalidaraw` file schema. To view it as is you should load it on https://excalidraw.com/ website. However, it's static schema.
