@@ -35,20 +35,20 @@ In my own diagram it's Node.js service (for example NestJS).
 1. Webhook endpoint: listens, validates and saves inbound events.
 2. Event router: receives inbound event from after webhook endpoint, decides to start/continue automation.
 3. Run engine: processes automation runs. Initially creates records in table `runs` or conditionally updates its `stepIndex` column (if automation is not complete yet, being in progress). Inserts record into `outbound_actions`.
-4. Sender: finds `outbound_actions` record with status `PENDING`, passes this record data to Platform connector. Has extra logic with rate limiting and retries. If Platform connector responds with some error - Senders tells Run engine that something went wrong. After retries are over, Sender sends error signal to Run engine. Run engine then invalidates the automation run or does something else.
+4. Sender: finds `outbound_actions` record with status `PENDING`, passes this record data to Platform connector. Has extra logic with rate limiting and retries. If Platform connector responds with some error - Sender tells Run engine that something went wrong. After retries are over, Sender sends error signal to Run engine. Run engine then invalidates the automation run or does something else.
 5. Platform connector: specific implementation for each social platform. Capabilities may vary. The only purpose is to make API calls to social platforms and send result back to Sender.
 
 ### PostgreSQL DB
 
 - `contacts`: social platform users who send comments or DMs.
-- `connected_account`: client account on specific social platform. It may have encrypted access token and additional columns for it like `token_expiration_date` (Instagram has 60 days for token life), for the client to access social platform API via connecter.
+- `connected_accounts`: client account on specific social platform. It may have encrypted access token and additional columns for it like `token_expiration_date` (Instagram has 60 days for token life), for the client to access social platform API via connector.
 - `inbound_events`: everything that social platform sent to our backend service. Deduplication, Router reads from it, and has journal purpose.
 - `automation_versions`: `trigger` JSON (keywords, post ids), `steps` JSON, `version`.
 - `automations`: how clients see them. Have `currentVersion`, `accountId` (belong to specific connected_account), `status` active/paused for control over it.
 - `runs`: created based on automations. Has `automationVersionId`, `contactId` + `inboundEventId` for whom this automation runs and because of what event, `context` JSON containing received information from social platform user during automation run, `waitDeadline`, `repromptCount`.
 - `outbound_actions`: journal for API calls that we send via Platform connector. Contains what we send, run it belongs to, step value, attempts counter, status.
 
-##### Atomations JSON format
+##### Automations JSON format
 
 Example scenario would look like this:
 
@@ -80,7 +80,7 @@ Execution model best shown on the interactive visualization here: https://liring
 
 ## Reasoning behind system design
 
-This repo has `architecture.excalidaraw` file schema. To view it as is you should load it on https://excalidraw.com/ website. However, it's static schema.
+This repo has `architecture.excalidraw` file schema. To view it as is you should load it on https://excalidraw.com/ website. However, it's static schema.
 
 We also have `flow.html` file, generated from Excalidraw schema by AI agent. Flow file has scenarios and animations for best visual explanation.
 
@@ -110,7 +110,7 @@ If another process has already moved the run, the statement changes zero rows, a
 
 ## Other considerations
 
-I considered Redis or RabbitMQ as a message queue engine, but decided to just use Postgres as a single version of truth.
+I considered Redis or RabbitMQ as a message queue engine, but decided to just use Postgres as a single source of truth.
 
 That said, Redis or RabbitMQ can be added later.
 
